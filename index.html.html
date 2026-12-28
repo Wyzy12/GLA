@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GLA Wanted Pirates — Tygodniowy Tracker</title>
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+body{background:radial-gradient(at 10% 0,#d4af3722,transparent 45%),radial-gradient(at 100% 30%,#9b111e2e,transparent 45%),#090b10;color:#e8e3d5;font-family:Inter,sans-serif;min-height:100vh}
+h1,h2{font-family:Cinzel,serif;color:#d4af37}
+.b{border:1px solid #d4af3766;border-radius:6px;padding:6px 10px;background:#141821}
+.b:hover{border-color:#d4af37}.b:disabled{opacity:.4}
+.used{background:#4a0d16!important;border-color:#e11d48!important}
+.used .n{text-decoration:line-through;color:#fb7185}
+.sel{outline:2px solid #d4af37}
+</style>
+</head>
+<body class="text-sm">
+<header class="lg:sticky top-0 z-20 bg-[#090b10f2] border-b border-[#d4af3744] p-3 space-y-2">
+ <div class="flex flex-wrap items-center justify-between gap-2">
+  <h1 class="text-xl font-extrabold">GLA Wanted Pirates — Tygodniowy Tracker</h1>
+  <div>Reset za <b id="clock" class="text-[#d4af37] text-lg tabular-nums"></b></div>
+ </div>
+ <div class="flex flex-wrap gap-2">
+  <select id="week" class="b" aria-label="Tydzień"></select>
+  <button class="b" data-a="ask">Resetuj teraz</button>
+  <button class="b" data-a="undo" id="undo">Cofnij reset</button>
+  <input id="q" class="b" placeholder="Szukaj celu Wanted">
+  <button class="b" data-a="pics" id="pics"></button>
+  <button class="b" data-a="refresh">Odśwież portrety</button>
+  <button class="b" data-a="export">Eksport JSON</button>
+  <button class="b hidden" id="publish" data-a="publish">Pobierz shared.json</button>
+  <label class="b cursor-pointer">Import JSON<input id="import" type="file" accept=".json" class="hidden"></label>
+ </div>
+</header>
+
+<main class="p-3 grid gap-4 lg:grid-cols-[1fr_360px] items-start">
+ <section>
+  <div id="stats" class="grid grid-cols-3 gap-2 mb-3"></div>
+  <div class="b mb-3"><h2 class="text-lg mb-2">Wykorzystane postacie</h2><div id="usedList" class="flex flex-wrap gap-2"></div></div>
+  <div id="grid" class="grid grid-cols-3 sm:grid-cols-4 xl:grid-cols-6 gap-2"></div>
+ </section>
+ <aside class="b lg:sticky lg:top-32 lg:max-h-[calc(100vh-9rem)] overflow-y-auto space-y-2">
+  <div id="panel"></div>
+  <label class="block">Notatka do celu<textarea id="note" rows="3" maxlength="500" class="b w-full mt-1" placeholder="Np. czym walczyć, na co uważać"></textarea></label>
+  <div class="flex gap-2"><button id="tabAll" class="b flex-1" data-a="tab" data-n="all">Wszystkie postacie</button><button id="tabPref" class="b flex-1" data-a="tab" data-n="pref"></button></div>
+  <input id="pq" class="b w-full" placeholder="Szukaj w puli postaci">
+  <div id="pool" class="space-y-1 max-h-96 overflow-y-auto"></div>
+ </aside>
+</main>
+
+<div id="modal" class="hidden fixed inset-0 z-30 bg-black/75 place-items-center p-4">
+ <div class="b max-w-sm p-5 space-y-3" role="dialog" aria-modal="true">
+  <h2 class="text-lg">Zresetować tydzień?</h2>
+  <p>Wszystkie oznaczenia z wybranego tygodnia zostaną usunięte. Możesz je przywrócić przyciskiem „Cofnij reset”.</p>
+  <button class="b" data-a="cancel">Anuluj</button> <button class="b used" data-a="reset">Resetuj</button>
+ </div>
+</div>
+<div id="toasts" class="fixed bottom-3 right-3 z-40 space-y-2" aria-live="polite"></div>
+
+<script>
+// Format: Nazwa:plik  (* = _avatar, - = -Avatar, brak = _Avatar)
+const TIERS={
+diamond:'Bartholomew Kuma:Kuma|Boa Hancock:Boa_Hancock|Borsalino Kizaru:Kizaru|Brook TS:Brookts|Donquixote Doflamingo:Doffy|Dracule Mihawk:Mihawk|Emporio Ivankov:Ivankov|Enel:Enel|Franky (TS):Frankyts|Jinbe:Jinbe|Kuzan "Aokiji":Aokiji|Magellan:Magellan|Marco:Marco|Marshall D. Teach:Teach|Monkey D. Garp:Garp*|Monkey D. Luffy (TS):Luffyts-|Nami (TS):Namits|Nico Robin (TS):Robints|Portgas D. Ace:Ace|Roronoa Zoro (TS):Zorots|Sabo:Sabo|Sakazuki "Akainu":Akainu|Shanks:Shanks|Silvers Rayleigh:Rayleigh|Tony Tony Chopper (TS):Chopperts|Usopp TS:Usoppts-|Uta:Uta|Vinsmoke Sanji (TS):Sanjits|Yamato:Yamato',
+gold:'Baby 5:Baby5|Bartolomeo:Bartolomeo|Basil Hawkins:Basil*|Bastille:Bastille|Bellamy:Bellamy|Blueno:Blueno*|Brook:Brook|Capone Gang Bege:Capone|Carrot:Carrot|Crocodile:Crocodile|Dalmatian:Dalmatian|Eustass Kid:Kid*|Franky:Franky|Gecko Moria:Moria|Hina:Hina|Jabra:Jabra*|Jesus Burgess:Burgess|Jewelry Bonney:Bonney|Kaku:Kaku*|Kalifa:Kalifa|Killer:Killer|Koala:Koala|Leo & Mansherry:Leo|Marguerite:Marguerite|Monkey D. Luffy:Luffy|Nami:Nami|Nico Robin:Robin|Perona:Perona|Rebecca:Rebecca|Rob Lucci:Rob_Lucci*|Roronoa Zoro:Zoro*|Ryuma:Ryuma|Scratchmen Apoo:Apoo|Smoker:Smoker|Tony Tony Chopper:Chopper|Trafalgar Law:Law*|Urouge:Urouge|Usopp:Usopp|Van Augur:Augur|Vinsmoke Ichiji:Ichiji|Vinsmoke Niji:Niji|Vinsmoke Reiju:Reiju|Vinsmoke Sanji:Sanji|Vinsmoke Yonji:Yonji|X Drake:Drake*',
+silver:'Arlong:Arlong|Bepo:Bepo|Buggy:Buggy|Daddy Masterson:Daddy|Don Krieg:Krieg|Gedatsu:Gedatsu|Kuro:Kuro|Miss Doublefinger:Doublefinger|Mr. 1:Mr._1|Mr. 2:Mr._2|Mr. 3:Mr._3|Nefertari Vivi:Vivi*|Ohm:Ohm|Satori:Satori|Shura:Shura|Tashigi:Tashigi|Wapol:Wapol',
+bronze:'Alvida:Alvida|Buchi & Sham:Buchi|Cabaji:Cabaji|Chew:Chew|Eric:Eric|Gin:Gin|Hatchan:Hatchan|Jango:Jango|Kuroobi:Kuroobi|Miss Goldenweek:Goldenweek|Mohji:Mohji|Morgan:Morgan|Mr. 4 & Miss Merry Christmas:Mr._4|Mr. 5 & Miss Valentine:Mr.5*|Pearl:Pearl'};
+const COL={diamond:'#3b82f6',gold:'#d4af37',silver:'#b8c0cc',bronze:'#b87333'};
+const BASE=[];
+for(const t in TIERS)for(const e of TIERS[t].split('|')){let[n,f]=e.split(':');const s=f.endsWith('*')?'_avatar':f.endsWith('-')?'-Avatar':'_Avatar';BASE.push({n,t,f:f.replace(/[*-]$/,'')+s+'.png'})}
+const TARGETS='Alvida|Arlong|Baby 5|Buggy|Bepo|Buchi & Sham|Brook|Bellamy|Basil Hawkins|Chew|Cabaji|Tony Tony Chopper|Capone Gang Bege|Don Krieg|Eustass Kid|Franky|Gin|Hatchan|Jango|Jesus Burgess|Jewelry Bonney|Killer|Koala|Kuroobi|Kuro|Leo & Mansherry|Monkey D. Luffy|Mohji|Mr. 1|Mr. 2|Mr. 3|Mr. 4 & Miss Merry Christmas|Mr. 5 & Miss Valentine|Miss Goldenweek|Miss Doublefinger|Nami|Nico Robin|Pearl|Perona|Rebecca|Roronoa Zoro|Ryuma|Scratchmen Apoo|Trafalgar Law|Usopp|Urouge|Vinsmoke Sanji|Vinsmoke Reiju|Vinsmoke Yonji|Vinsmoke Niji|Vinsmoke Ichiji|Van Augur|Wapol|X Drake'.split('|');
+
+// Właściciel: plik z dysku lub adres z ?edit. Wszyscy inni to goście.
+const OWNER=location.protocol==='file:'||new URLSearchParams(location.search).has('edit');
+const KEY='gla_wanted_tracker_v3'+(OWNER?'':'_guest'),$=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const fresh=()=>({weeks:{},custom:[],notes:{},pref:{},customImages:{},wiki:{},pics:true,lastResetBackup:null});
+let S=fresh();
+try{Object.assign(S,JSON.parse(localStorage.getItem(KEY))||{})}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Nie udało się zapisać danych')}};
+function toast(m){const d=document.createElement('div');d.className='b';d.textContent=m;$('toasts').append(d);setTimeout(()=>d.remove(),3000)}
+
+// Czas polski jako "czas ścienny" zapisany w UTC
+const fmt=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Warsaw',hourCycle:'h23',year:'numeric',month:'numeric',day:'numeric',hour:'numeric',minute:'numeric',second:'numeric'});
+function wall(t){const p={};fmt.formatToParts(t).forEach(x=>p[x.type]=+x.value);return Date.UTC(p.year,p.month-1,p.day,p.hour,p.minute,p.second)}
+function cycle(){
+ const now=Math.floor(Date.now()/1000)*1000,w=wall(now),d=new Date(w);
+ let start=Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()-(d.getUTCDay()+3)%7,18,59);
+ if(start>w)start-=6048e5;
+ const next=start+6048e5;let real=next-(w-now);real=next-(wall(real)-real);
+ return{id:new Date(start).toISOString().slice(0,10),left:Math.max(0,real-now)}
+}
+let cur=cycle().id,view=cur,sel=TARGETS[0],tab='all';
+const week=id=>S.weeks[id]||(S.weeks[id]={used:{}});
+week(cur);save();
+
+const all=()=>BASE.concat(S.custom);
+const find=n=>all().find(c=>c.n===n);
+const used=n=>!!week(view).used[n];
+function pic(n,size){
+ const c=find(n),ini=n.split(' ').map(x=>x[0]).join('').slice(0,3);
+ const q=[S.wiki[n],'portraits/'+encodeURIComponent(n.replace(/[\\/:*?"<>|]/g,''))+'.png'].filter(Boolean);
+ return `<span class="relative shrink-0 grid place-items-center overflow-hidden rounded border-2 font-bold ${size}" style="border-color:${COL[c.t]};background:${COL[c.t]}33">${esc(ini)}${S.pics?`<img alt="" loading="lazy" referrerpolicy="no-referrer" class="absolute inset-0 w-full h-full object-cover" src="${esc(q[0])}" data-q="${esc(JSON.stringify(q.slice(1)))}" onerror="nextImg(this)">`:''}</span>`
+}
+function nextImg(i){const q=JSON.parse(i.dataset.q||'[]'),s=q.shift();if(s){i.dataset.q=JSON.stringify(q);i.src=s}else i.remove()}
+
+function render(){
+ const ids=Object.keys(S.weeks).sort().reverse();
+ $('week').innerHTML=ids.map(i=>`<option value="${esc(i)}" ${i===view?'selected':''}>${i===cur?'Bieżący, od ':'Od '}${esc(i)}</option>`).join('');
+ $('undo').disabled=!S.lastResetBackup;
+ $('pics').textContent='Portrety Wiki: '+(S.pics?'WŁ':'WYŁ');
+ const n=all().filter(c=>used(c.n)).length,list=all().filter(c=>used(c.n));
+ $('stats').innerHTML=[['Cele Wanted',TARGETS.length],['Użyte w puli',n],['Wolne w puli',all().length-n]].map(([a,b])=>`<div class="b"><div class="opacity-70">${a}</div><div class="text-xl">${b}</div></div>`).join('');
+ const q=$('q').value.toLowerCase();
+ $('usedList').innerHTML=list.map(c=>`<button class="b used flex items-center gap-2" data-a="tog" data-n="${esc(c.n)}" title="Kliknij, aby cofnąć">${pic(c.n,'w-7 h-7 text-xs')}<span><span class="n">${esc(c.n)}</span>${typeof week(view).used[c.n]==='string'?' na: '+esc(week(view).used[c.n]):''}</span></button>`).join('')||'<p class="opacity-70">Jeszcze nic. Kliknij postać na liście po prawej, gdy ją wykorzystasz.</p>';
+ $('grid').innerHTML=TARGETS.filter(t=>t.toLowerCase().includes(q)).map(t=>`<div class="b flex flex-col items-center gap-1 text-center ${t===sel?'sel':''}"><button class="flex flex-col items-center gap-1" data-a="sel" data-n="${esc(t)}">${pic(t,'w-16 h-16')}<span class="n">${esc(t)}</span>${S.notes[t]?'<span title="Ma notatkę">📝</span>':''}</button>${Object.entries(week(view).used).filter(([k,v])=>v===t).map(([k])=>`<span class="text-xs text-rose-400">✓ ${esc(k)}</span>`).join('')}</div>`).join('')||'<p class="col-span-full">Brak celów. Zmień wyszukiwanie.</p>';
+ $('panel').innerHTML=`<div class="flex gap-3 items-center b">${pic(sel,'w-24 h-24')}<h2 class="n text-lg">${esc(sel)}</h2></div>`;
+ if(document.activeElement!==$('note'))$('note').value=S.notes[sel]||'';
+ renderPool()
+}
+function renderPool(){
+ const q=$('pq').value.toLowerCase();
+ const fav=S.pref[sel]||[];
+ $('publish').classList.toggle('hidden',!OWNER);$('note').readOnly=!OWNER;
+ $('tabPref').textContent=`Preferowane (${fav.length})`;
+ $('tabAll').classList.toggle('sel',tab==='all');$('tabPref').classList.toggle('sel',tab==='pref');
+ $('pool').innerHTML=all().filter(c=>c.n.toLowerCase().includes(q)&&(tab==='all'||fav.includes(c.n))).map(c=>`<div class="b flex items-center gap-2 ${used(c.n)?'used':''}">${pic(c.n,'w-8 h-8 text-xs')}<button class="n flex-1 text-left" aria-pressed="${used(c.n)}" data-a="tog" data-n="${esc(c.n)}">${esc(c.n)}</button><button class="b text-[#d4af37] ${OWNER?'':'hidden'}" data-a="fav" data-n="${esc(c.n)}" aria-label="Preferowana" aria-pressed="${fav.includes(c.n)}">${fav.includes(c.n)?'★':'☆'}</button>${c.own&&OWNER?`<button class="b" data-a="del" data-n="${esc(c.n)}">Usuń</button>`:''}</div>`).join('')||(tab==='pref'?`<p>Brak preferowanych dla tego celu. ${OWNER?'Otwórz „Wszystkie postacie” i kliknij ☆.':''}</p>`:'<p>Nie znaleziono postaci.</p>')
+}
+
+function loadWiki(force){
+ if(!S.pics||(!force&&Object.keys(S.wiki).length))return;
+ let fail=false;
+ for(let i=0;i<BASE.length;i+=40){
+  const part=BASE.slice(i,i+40),cb='gla'+Date.now()+i,s=document.createElement('script');
+  const clean=()=>{clearTimeout(timer);delete window[cb];s.remove()};
+  const error=()=>{clean();if(!fail){fail=true;toast('Wiki nie odpowiada, używam portretów zastępczych')}};
+  const timer=setTimeout(error,10000);
+  window[cb]=r=>{clean();for(const p of Object.values(r.query?.pages||{})){const url=p.imageinfo?.[0]?.url;if(!url)continue;const f=p.title.replace(/^[^:]+:/,'').replace(/ /g,'_');part.filter(c=>c.f===f).forEach(c=>S.wiki[c.n]=url)}save();render()};
+  s.onerror=error;
+  s.src='https://wiki.gla.com.br/api.php?action=query&format=json&prop=imageinfo&iiprop=url&callback='+cb+'&titles='+encodeURIComponent(part.map(c=>'File:'+c.f).join('|'));
+  document.head.append(s)
+ }
+}
+
+function download(data,name){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+let warned=false;
+async function loadShared(){
+ if(location.protocol==='file:')return;
+ if(OWNER&&(Object.keys(S.pref).length||Object.keys(S.notes).length))return;
+ try{
+  const res=await fetch('shared.json',{cache:'no-store'});if(!res.ok)throw 0;
+  const d=await res.json();
+  S.pref=Object.fromEntries(Object.entries(d.pref||{}).filter(([k,v])=>Array.isArray(v)));
+  S.notes=Object.fromEntries(Object.entries(d.notes||{}).filter(([k,v])=>typeof v==='string'));
+  S.custom=(d.custom||[]).filter(c=>c&&typeof c.n==='string'&&COL[c.t]);
+  save();render()
+ }catch(e){if(!OWNER&&!warned){warned=true;toast('Nie udało się pobrać listy właściciela')}}
+}
+
+const actions={
+ sel:n=>{sel=n},
+ tog:n=>{const u=week(view).used;u[n]?delete u[n]:u[n]=sel;toast(n+(u[n]?': użyta na '+sel:': wolna'))},
+ publish:()=>{download({pref:S.pref,notes:S.notes,custom:S.custom},'shared.json');toast('Wgraj shared.json na stronę, obok index.html')},
+ tab:n=>{tab=n},
+ fav:n=>{if(!OWNER)return;const l=S.pref[sel]||[];S.pref[sel]=l.includes(n)?l.filter(x=>x!==n):[...l,n]},
+ del:n=>{if(!OWNER)return;for(const k in S.pref)S.pref[k]=S.pref[k].filter(x=>x!==n);S.custom=S.custom.filter(c=>c.n!==n);Object.values(S.weeks).forEach(w=>delete w.used[n]);toast('Usunięto '+n)},
+ ask:()=>$('modal').classList.replace('hidden','grid'),
+ cancel:()=>$('modal').classList.replace('grid','hidden'),
+ reset:()=>{S.lastResetBackup={id:view,used:{...week(view).used}};week(view).used={};actions.cancel();toast('Tydzień zresetowany')},
+ undo:()=>{const b=S.lastResetBackup;if(!b)return;view=b.id;week(view).used=b.used;S.lastResetBackup=null;toast('Przywrócono oznaczenia')},
+ pics:()=>{S.pics=!S.pics;loadWiki()},
+ refresh:()=>{S.pics=true;loadWiki(true);toast('Odświeżam portrety')},
+ export:()=>{download(S,'gla_wanted_'+cur+'.json');toast('Wyeksportowano')}
+};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;actions[b.dataset.a](b.dataset.n);save();render()});
+$('q').oninput=render;
+$('pq').oninput=renderPool;
+$('week').onchange=e=>{view=e.target.value;render()};
+$('note').oninput=e=>{if(!OWNER)return;const v=e.target.value;v.trim()?S.notes[sel]=v:delete S.notes[sel];save()};
+$('note').onchange=render;
+$('import').onchange=async e=>{
+ const file=e.target.files[0];if(!file)return;
+ try{
+  const d=JSON.parse(await file.text());
+  if(!d.weeks||!Object.values(d.weeks).every(w=>w&&w.used)||!Array.isArray(d.custom))throw 0;
+  S=Object.assign(fresh(),d);S.custom=S.custom.filter(c=>c&&typeof c.n==='string'&&COL[c.t]);
+  S.pref=Object.fromEntries(Object.entries(S.pref||{}).filter(([k,v])=>Array.isArray(v)));
+  S.notes=Object.fromEntries(Object.entries(S.notes||{}).filter(([k,v])=>typeof v==='string'));
+  if(!find(sel))sel=TARGETS[0];
+  view=cur;week(cur);save();render();loadShared();toast('Zaimportowano dane')
+ }catch(err){toast('To nie jest poprawny plik eksportu')}
+ e.target.value=''
+};
+function tick(){
+ const c=cycle();
+ if(c.id!==cur){cur=view=c.id;week(cur);save();render();toast('Nowy tydzień rozpoczęty')}
+ const s=Math.floor(c.left/1000),p=x=>String(x).padStart(2,'0');
+ $('clock').textContent=`${Math.floor(s/86400)}d ${p(Math.floor(s/3600)%24)}:${p(Math.floor(s/60)%60)}:${p(s%60)}`
+}
+render();tick();setInterval(tick,1000);loadWiki();loadShared();setInterval(loadShared,60000);
+</script>
+</body>
+</html>
