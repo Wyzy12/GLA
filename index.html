@@ -17,24 +17,28 @@ nav.site{display:flex;gap:8px;flex-wrap:wrap}nav.site a{color:#e8e3d5;text-decor
 </style>
 <link href="https://fonts.googleapis.com/css2?family=Pirata+One&family=Alegreya+Sans:wght@400;700&display=swap" rel="stylesheet"><link href="theme.css" rel="stylesheet"></head>
 <body class="text-sm">
-<header class="lg:sticky top-0 z-20 bg-[#090b10f2] border-b border-[#d4af3744] p-3 space-y-2">
- <div class="flex flex-wrap items-center justify-between gap-2">
-  <h1 class="text-xl font-extrabold">GLA Wanted Pirates — Tygodniowy Tracker</h1>
+<header class="lg:sticky top-0 z-20 p-3 space-y-3">
+ <div class="flex flex-wrap items-center justify-between gap-3">
+  <h1 class="text-xl font-extrabold">GLA Wanted Pirates</h1>
   <nav class="site"><a href="./" class=on>Wanted Pirates</a><a href="przepisy.html">Przepisy</a><a href="impel-down.html">Impel Down</a></nav>
-  <div>Reset za <b id="clock" class="text-[#d4af37] text-lg tabular-nums"></b></div>
  </div>
- <div class="flex flex-wrap gap-2">
-  <select id="week" class="b" aria-label="Tydzień"></select>
-  <button class="b" data-a="ask">Resetuj teraz</button>
-  <button class="b" data-a="undo" id="undo">Cofnij reset</button>
-  <input id="q" class="b" placeholder="Szukaj celu Wanted">
-  <button class="b" data-a="pics" id="pics"></button>
-  <button class="b" data-a="refresh">Odśwież portrety</button>
-  <button class="b hidden" id="export" data-a="export">Eksport JSON</button>
-  <button class="b hidden" id="publish" data-a="publish">Pobierz shared.json</button>
+ <div class="tools">
+  <input id="q" class="b flex-1 min-w-[180px] max-w-sm" placeholder="Szukaj celu Wanted">
+  
+  
+  
+  <details id="more" class="relative"><summary>Ustawienia</summary><div>
+   <button class="b" data-a="pics" id="pics"></button>
+<button class="b" data-a="refresh">Odśwież portrety</button>
+<button class="b hidden" id="export" data-a="export">Eksport JSON</button>
+<button class="b hidden" id="publish" data-a="publish">Pobierz shared.json</button>
 <button class="b hidden" id="gh">Połącz z GitHub</button>
-  <label class="b cursor-pointer hidden" id="importBox">Import JSON<input id="import" type="file" accept=".json" class="hidden"></label>
+<label class="b cursor-pointer hidden" id="importBox">Import JSON<input id="import" type="file" accept=".json" class="hidden"></label>
+  </div></details>
+  <div id="weeks"><button type="button" data-step="1" aria-label="Starszy tydzień">‹</button><span></span><button type="button" data-step="-1" aria-label="Nowszy tydzień">›</button><select id="week" hidden class="b" aria-label="Tydzień"></select></div>
+  
  </div>
+<div id="timer">Reset za <b id="clock" class="tabular-nums"></b></div>
 </header>
 
 <main class="p-3 grid gap-4 lg:grid-cols-[1fr_360px] items-start">
@@ -49,6 +53,7 @@ nav.site{display:flex;gap:8px;flex-wrap:wrap}nav.site a{color:#e8e3d5;text-decor
   <div class="flex gap-2"><button id="tabAll" class="b flex-1" data-a="tab" data-n="all">Wszystkie postacie</button><button id="tabPref" class="b flex-1" data-a="tab" data-n="pref"></button></div>
   <input id="pq" class="b w-full" placeholder="Szukaj w puli postaci">
   <div id="pool" class="space-y-1 max-h-96 overflow-y-auto"></div>
+ <div id="resetbar"><button class="b" data-a="ask">Resetuj tydzień</button><button class="b" data-a="undo" id="undo">Cofnij reset</button></div>
  </aside>
 </main>
 
@@ -248,6 +253,12 @@ if(OWNER){
  window.afterSave=queue;
  sync();
 }
+</script>
+<script>
+(()=>{const w=$('week'),box=$('weeks');
+const show=()=>{const i=w.selectedIndex;box.style.display=w.options.length>1?'':'none';if(i<0)return;const [r,m,d]=w.value.split('-');box.querySelector('span').textContent=i?'Tydzień od '+d+'.'+m:'Ten tydzień';box.children[0].disabled=i===w.options.length-1;box.children[2].disabled=!i};
+box.onclick=e=>{const b=e.target.closest('[data-step]');if(!b)return;w.selectedIndex+=+b.dataset.step;w.onchange({target:w});show()};
+new MutationObserver(show).observe(w,{childList:true});show()})();
 </script>
 </body>
 </html>
