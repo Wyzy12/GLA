@@ -15,7 +15,7 @@ h1,h2{font-family:Cinzel,serif;color:#d4af37}
 .sel{outline:2px solid #d4af37}
 nav.site{display:flex;gap:8px;flex-wrap:wrap}nav.site a{color:#e8e3d5;text-decoration:none;border:1px solid #d4af3766;border-radius:6px;padding:5px 12px;background:#141821;margin:0}nav.site a.on,nav.site a:hover{border-color:#d4af37;color:#d4af37}
 </style>
-<link href="https://fonts.googleapis.com/css2?family=Pirata+One&family=Alegreya+Sans:wght@400;700&display=swap" rel="stylesheet"><link href="theme.css?v=4" rel="stylesheet"></head>
+<link href="https://fonts.googleapis.com/css2?family=Pirata+One&family=Alegreya+Sans:wght@400;700&display=swap" rel="stylesheet"><link href="theme.css?v=9" rel="stylesheet"><link rel="icon" href="logo.jpg"></head>
 <body class="text-sm">
 <header class="lg:sticky top-0 z-20 p-3 space-y-3">
  <div class="flex flex-wrap items-center justify-between gap-3">
@@ -254,7 +254,7 @@ if(OWNER){
  sync();
 }
 </script>
-<script>
+<footer class="bar"><a class="mine" href="https://www.twitch.tv/wyzy12" target="_blank" rel="noopener"><img src="logo.jpg" alt=""><span>Stronę zrobił <b>Wyzy</b> (Twitch)</span></a></footer><script>
 (()=>{const w=$('week'),box=$('weeks');
 const show=()=>{const i=w.selectedIndex;box.style.display=w.options.length>1?'':'none';if(i<0)return;const [r,m,d]=w.value.split('-');box.querySelector('span').textContent=i?'Tydzień od '+d+'.'+m:'Ten tydzień';box.children[0].disabled=i===w.options.length-1;box.children[2].disabled=!i};
 box.onclick=e=>{const b=e.target.closest('[data-step]');if(!b)return;w.selectedIndex+=+b.dataset.step;w.onchange({target:w});show()};
