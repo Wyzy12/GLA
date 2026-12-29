@@ -106,3 +106,13 @@ header .tools{grid-column:1;display:flex;flex-wrap:wrap;align-items:center;gap:1
 #more>div{left:0;right:auto}
 #timer{grid-area:auto;grid-column:2;grid-row:1/span 2;justify-self:end}
 @media(max-width:700px){header{display:flex;flex-direction:column;align-items:stretch;gap:10px}#timer{align-self:flex-start}#q{flex:1 1 160px;max-width:none!important}#more>div{left:auto;right:0}}
+
+/* Przyciski z klasą .b też jako deski */
+button.b:not(.used),label.b{background:var(--grain),linear-gradient(var(--wood),var(--wood2));border-color:#b98a3e}
+
+/* Wizytówka autora poradnika */
+.author{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:12px 24px;width:fit-content;max-width:100%;box-sizing:border-box;margin:0 auto 22px;padding:10px 14px 10px 22px;background:var(--parch);color:var(--ink);border:3px solid #8c6431;border-radius:999px;box-shadow:0 5px 14px #0008}
+.author span{font-size:.9rem;line-height:1.2}
+.author b{display:block;font:400 1.7rem/1.1 'Pirata One',serif;color:var(--red)}
+.author a{background:linear-gradient(#c22a1f,#7c130e);color:#fff;text-decoration:none;font-weight:700;padding:9px 18px;border:2px solid var(--gold);border-radius:999px;box-shadow:0 3px 0 #3a0a06}
+.author a:hover{filter:brightness(1.15)}
